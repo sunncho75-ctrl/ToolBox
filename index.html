@@ -1,20 +1,128 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>차키 재고관리</title>
-  <style>
-    html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#fff; }
-    iframe { border:0; width:100%; height:100%; display:block; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>키114 재고</title>
+<meta name="theme-color" content="#12161C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="키114 재고">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<style>
+  html, body { margin: 0; height: 100%; background: #0E1116; overflow: hidden; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #0E1116; }
+
+  /* 로딩 화면 */
+  #ld { position: fixed; inset: 0; z-index: 10; background: #0E1116; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 18px; color: #F2F4F7;
+        font-family: 'Noto Sans KR', -apple-system, sans-serif; transition: opacity .25s; }
+  #ld.hide { opacity: 0; pointer-events: none; }
+  #ld img { width: 96px; height: 96px; border-radius: 22px; }
+  #ld .t { font-size: 18px; }
+  #ld .bar { width: 160px; height: 4px; border-radius: 2px; background: #262C36; overflow: hidden; }
+  #ld .bar i { display: block; width: 40%; height: 100%; background: #F5B83D; border-radius: 2px; animation: mv 1.1s ease-in-out infinite; }
+  @keyframes mv { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  #ld .slow { font-size: 14px; color: #9AA4B2; text-align: center; line-height: 1.6; visibility: hidden; }
+
+  /* 앱 설치 안내 */
+  #ins { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20;
+         background: #F2F4F7; color: #0E1116; border-radius: 16px; padding: 14px 14px 14px 16px; display: none;
+         align-items: center; gap: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.5);
+         font-family: 'Noto Sans KR', -apple-system, sans-serif; max-width: 496px; margin: 0 auto; }
+  #ins.on { display: flex; }
+  #ins img { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; }
+  #ins .tx { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; }
+  #ins .tx b { font-size: 16px; }
+  #ins button { height: 44px; border: 0; border-radius: 12px; font-size: 15px; font-family: inherit; cursor: pointer; flex-shrink: 0; }
+  #ins .go { background: #F5B83D; color: #1A1406; padding: 0 16px; font-weight: 700; }
+  #ins .no { background: transparent; color: #6B7585; padding: 0 8px; }
+</style>
 </head>
 <body>
-  <iframe id="app" allow="clipboard-write; camera; geolocation"></iframe>
-  <script>
-    var APP_URL = 'https://script.google.com/macros/s/AKfycbzC7FrYxLig7V9e9K3CwCwMZPfgl-cdPzs8WNGBRwd6QO_IhmL19EhpH3tJPtz41lod7w/exec';
-    // 주소 뒤에 붙은 값(?...)이 있으면 그대로 웹앱에 넘겨줌
-    document.getElementById('app').src = APP_URL + location.search;
-  </script>
+  <div id="ld">
+    <img src="icon-192.png" alt="">
+    <div class="t">재고 불러오는 중…</div>
+    <div class="bar"><i></i></div>
+    <div class="slow" id="slow">인터넷이 느리면 조금 더 걸려요<br>화면을 누르면 바로 열어요</div>
+  </div>
+
+  <iframe id="app" title="키114 재고"
+          allow="camera; clipboard-read; clipboard-write; fullscreen"
+          allowfullscreen></iframe>
+
+  <div id="ins" role="dialog" aria-label="앱 설치 안내">
+    <img src="icon-192.png" alt="">
+    <div class="tx" id="ins-tx"><b>앱으로 설치</b><br>홈 화면에서 바로 열 수 있어요</div>
+    <button class="go" id="ins-go">설치</button>
+    <button class="no" id="ins-no" aria-label="닫기">닫기</button>
+  </div>
+
+<script>
+  // ▼▼ 앱스 스크립트 "새 배포" 를 할 때마다 여기 주소를 새 배포 주소(/exec 로 끝나는 주소)로 바꿔 주세요 ▼▼
+  var APP_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
+  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+
+  var ld = document.getElementById('ld');
+  function hideLoading() { ld.classList.add('hide'); setTimeout(function () { ld.style.display = 'none'; }, 300); }
+
+  // 주소 뒤의 ?q=95440G6100 같은 값은 앱에 그대로 넘김 (검색 바로 열기)
+  document.getElementById('app').src = APP_URL + location.search;
+
+  // 재고관리 앱이 첫 화면을 다 그리면 'inv-ready' 신호를 보냄 → 로딩 화면 닫기
+  window.addEventListener('message', function (e) {
+    if (e && e.data === 'inv-ready') hideLoading();
+  });
+  // 예비: 신호가 안 와도 닫기
+  setTimeout(function () { document.getElementById('slow').style.visibility = 'visible'; }, 6000);
+  setTimeout(hideLoading, 25000);
+  ld.addEventListener('click', hideLoading);
+
+  // 서비스 워커 (설치형 앱이 되려면 필요)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+
+  // ===== 앱 설치 안내 =====
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var seen = false;
+  try { seen = localStorage.getItem('inv_install_hide') === '1'; } catch (e) {}
+  var ins = document.getElementById('ins');
+  var deferred = null;
+  function hideIns(remember) {
+    ins.classList.remove('on');
+    if (remember) { try { localStorage.setItem('inv_install_hide', '1'); } catch (e) {} }
+  }
+  document.getElementById('ins-no').onclick = function () { hideIns(true); };
+
+  // 안드로이드 크롬·삼성 인터넷: 설치 버튼 한 번으로 설치
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    if (!standalone && !seen) setTimeout(function () { ins.classList.add('on'); }, 2500);
+  });
+  document.getElementById('ins-go').onclick = function () {
+    if (deferred) {
+      deferred.prompt();
+      deferred.userChoice.then(function () { deferred = null; hideIns(true); });
+    } else {
+      hideIns(true);
+    }
+  };
+  window.addEventListener('appinstalled', function () { hideIns(true); });
+
+  // 아이폰(사파리): 자동 설치가 없어서 방법 안내
+  var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isIOS && !standalone && !seen) {
+    document.getElementById('ins-tx').innerHTML = '<b>홈 화면에 추가</b><br>아래 공유 버튼 ⬆︎ → 「홈 화면에 추가」';
+    document.getElementById('ins-go').style.display = 'none';
+    setTimeout(function () { ins.classList.add('on'); }, 2500);
+  }
+</script>
 </body>
 </html>
