@@ -56,12 +56,13 @@
   #results.on { display: block; }
   .g { margin: 14px 0 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #F5B83D; }
   .g .cnt { color: #6c737c; }
-  .r { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px;
-    margin: 5px 0; background: #1a1d22; border-radius: 10px; font-size: 15px; color: #e6e9ed; cursor: pointer; }
+  .r { padding: 11px 12px; margin: 6px 0; background: #1a1d22; border-radius: 10px; color: #e6e9ed; cursor: pointer; }
   .r:active { background: #22262d; }
-  .r .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .r .s { flex-shrink: 0; color: #9aa3ad; font-size: 13px; text-align: right; max-width: 55%;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .r .code { font-size: 17px; font-weight: 500; color: #f0f2f5; word-break: break-all; }
+  .r .bd { flex-shrink: 0; background: #221d10; color: #F5B83D; border-radius: 6px; padding: 1px 8px; font-size: 14px; font-weight: 700; max-width: 45%; text-align: right; }
+  .r .desc { font-size: 13px; color: #c9cfd8; margin-top: 3px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+  .r .s { font-size: 13px; color: #9aa3ad; margin-top: 3px; line-height: 1.45; }
   .r .s.ok { color: #4caf7d; } .r .s.no { color: #e07a5f; } .r .s.warn { color: #e0b45f; }
   .none { color: #6c737c; font-size: 13px; padding: 6px 2px; }
   .more { color: #F5B83D; font-size: 13px; padding: 6px 2px; cursor: pointer; }
@@ -279,11 +280,35 @@ function askPin(a, box, q, wasWrong) {
   });
 }
 
+/* 결과 한 줄을 「품번(크게) · 위치(주황 상자) · 설명 · 재고/결과」로 나눔 — 글자는 자르지 않음 */
+const CODE_RE = /^((?:9544\d|9543\d|8199\d)[\s-]*[0-9A-Z]{5,8}|동일키 No\.\S+|투인원 \S+)/i;
+function rowParts(a, it) {
+  const title = String(it.title || '').trim();
+  const m = title.match(CODE_RE);
+  const code = m ? m[1].trim() : title;
+  const desc = m ? title.slice(m[0].length).trim() : '';
+  let badge = '', line = String(it.sub || '');
+  const ps = line ? line.split(' · ') : [];
+  if (a.key === 'stock' && ps.length >= 2) {                 // [찾은 곳] · 위치 · 재고 N
+    const qty = ps.pop(), loc = ps.pop(), where = ps.join(' · ');
+    if (loc && loc !== '위치 없음') badge = loc;
+    line = [where ? where + '에서 찾음' : '', loc === '위치 없음' ? '위치 없음' : '', qty].filter(Boolean).join(' · ');
+  } else if (a.key === 'twoin' && it.tab === 'two' && ps.length) {   // 위치 · 블레이드
+    if (ps[0] !== '위치 없음') badge = ps[0];
+    line = ps.slice(ps[0] !== '위치 없음' ? 1 : 0).join(' · ');
+  }
+  return { code: code, desc: desc, badge: badge, line: line };
+}
+
 function drawGroup(a, box, items, q) {
   if (!items.length) { box.innerHTML = '<div class="none">찾은 결과 없음</div>'; return; }
-  const row = (it, i) =>
-    '<div class="r" data-k="' + a.key + '" data-i="' + i + '"><span class="t">' + esc(it.title) + '</span>' +
-    '<span class="s ' + esc(it.tone || '') + '">' + esc(it.sub || '') + '</span></div>';
+  const row = (it, i) => {
+    const p = rowParts(a, it);
+    return '<div class="r" data-k="' + a.key + '" data-i="' + i + '">' +
+      '<div class="top"><span class="code">' + esc(p.code) + '</span>' + (p.badge ? '<span class="bd">' + esc(p.badge) + '</span>' : '') + '</div>' +
+      (p.desc ? '<div class="desc">' + esc(p.desc) + '</div>' : '') +
+      (p.line ? '<div class="s ' + esc(it.tone || '') + '">' + esc(p.line) + '</div>' : '') + '</div>';
+  };
   const first = items.slice(0, SHOW_MAX).map(row).join('');
   const rest = items.length > SHOW_MAX
     ? '<div class="more">' + (items.length - SHOW_MAX) + '개 더 보기</div>' : '';
