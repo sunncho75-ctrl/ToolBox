@@ -8,7 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <title>키114</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -17,14 +19,23 @@
   #app { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; top: 0;
     height: 100%; height: 100dvh; }
 
-  header { display: flex; align-items: center; gap: 8px;
-    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  /* 맨 위: 이름 + 검색창 */
+  header { flex-shrink: 0; padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
     border-bottom: 1px solid #2a2e35; background: #121418; }
-  header .logo { color: #f0f2f5; font-weight: 600; font-size: 17px; }
-  header .now { color: #9aa3ad; font-size: 14px; }
-  header button { margin-left: auto; background: none; border: none; color: #9aa3ad;
-    font-size: 22px; padding: 4px 6px; cursor: pointer; }
-  header button:active { color: #7db8ff; }
+  .top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .logo { color: #f0f2f5; font-weight: 600; font-size: 17px; }
+  .now { color: #9aa3ad; font-size: 14px; }
+  .icobtn { margin-left: auto; background: none; border: none; color: #9aa3ad;
+    font-size: 22px; padding: 2px 6px; cursor: pointer; }
+  .icobtn:active { color: #7db8ff; }
+  .sbox { display: flex; align-items: center; gap: 8px; background: #1f232a; border-radius: 10px;
+    padding: 0 6px 0 12px; height: 42px; }
+  .sbox i.ti-search { color: #9aa3ad; font-size: 18px; }
+  .sbox input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: #e6e9ed;
+    font-size: 16px; font-family: inherit; }
+  .sbox input::placeholder { color: #6c737c; }
+  .sbox button { background: none; border: none; color: #6c737c; font-size: 20px; padding: 6px; cursor: pointer; }
+  .sbox .go { color: #7db8ff; }
 
   main { flex: 1; min-height: 0; position: relative; background: #121418; }
   main iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
@@ -33,91 +44,149 @@
 
   .msg { position: absolute; inset: 0; display: none; flex-direction: column;
     align-items: center; justify-content: center; gap: 10px; color: #9aa3ad;
-    font-size: 15px; text-align: center; padding: 20px; line-height: 1.6; }
+    font-size: 15px; text-align: center; padding: 20px; line-height: 1.6; white-space: pre-line; }
   .msg.on { display: flex; }
   .msg i { font-size: 34px; }
-  .spin { animation: spin 1s linear infinite; }
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* 통합 검색 결과 */
+  #results { position: absolute; inset: 0; z-index: 5; background: #121418; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; padding: 4px 14px 24px; display: none; }
+  #results.on { display: block; }
+  .g { margin: 14px 0 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #7db8ff; }
+  .g .cnt { color: #6c737c; }
+  .r { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px;
+    margin: 5px 0; background: #1a1d22; border-radius: 10px; font-size: 15px; color: #e6e9ed; cursor: pointer; }
+  .r:active { background: #22262d; }
+  .r .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r .s { flex-shrink: 0; color: #9aa3ad; font-size: 13px; text-align: right; max-width: 55%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r .s.ok { color: #4caf7d; } .r .s.no { color: #e07a5f; } .r .s.warn { color: #e0b45f; }
+  .none { color: #6c737c; font-size: 13px; padding: 6px 2px; }
+  .more { color: #7db8ff; font-size: 13px; padding: 6px 2px; cursor: pointer; }
+  .hint { margin-top: 18px; text-align: center; color: #6c737c; font-size: 12px; }
+
+  /* 아래 메뉴 */
   nav { flex-shrink: 0; display: flex; border-top: 1px solid #2a2e35; background: #181b20;
-    padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    padding-bottom: max(6px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
   nav button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center;
     gap: 3px; padding: 8px 0 6px; background: none; border: none; color: #8a8f98;
-    font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; font-family: inherit; }
+    font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; font-family: inherit;
+    -webkit-touch-callout: none; }
   nav button i { font-size: 21px; }
   nav button.on { color: #7db8ff; }
   nav button .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
   nav button.loaded .dot { background: #4caf7d; }
+
+  #toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 20;
+    background: #2a2e35; color: #e6e9ed; font-size: 14px; padding: 10px 16px; border-radius: 10px;
+    display: none; white-space: nowrap; }
+  #toast.on { display: block; }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <span class="logo">키114</span>
-    <span class="now" id="now"></span>
-    <button id="reload" aria-label="새로고침"><i class="ti ti-refresh"></i></button>
+    <div class="top">
+      <span class="logo">키114</span>
+      <span class="now" id="now"></span>
+      <button class="icobtn" id="reload" aria-label="새로고침"><i class="ti ti-refresh"></i></button>
+    </div>
+    <form class="sbox" id="sform" autocomplete="off">
+      <i class="ti ti-search"></i>
+      <input id="q" type="search" enterkeyhint="search" placeholder="품번 · 차종 · 키 이름 검색">
+      <button type="button" id="clear" aria-label="지우기" style="display:none"><i class="ti ti-x"></i></button>
+      <button type="submit" class="go" aria-label="검색"><i class="ti ti-arrow-right"></i></button>
+    </form>
   </header>
   <main id="main">
     <div class="msg" id="loading"><i class="ti ti-loader-2 spin"></i>불러오는 중…</div>
     <div class="msg" id="nourl"><i class="ti ti-link-off"></i><span id="nourlText"></span></div>
+    <div id="results"></div>
+    <div id="toast"></div>
   </main>
   <nav id="nav"></nav>
 </div>
 
 <script>
 /* ================================================
-   앱 주소 넣는 곳 — 각 앱의 /exec 주소로 바꿔 주세요
+   앱 주소 넣는 곳
+   search: true 인 앱만 통합 검색에 들어가요
    ================================================ */
 const APPS = [
-  { key: 'stock',   tab: '재고',   title: '재고',          icon: 'ti-packages',
+  { key: 'stock',   tab: '재고',   title: '재고',          icon: 'ti-packages', search: true,
     url: 'https://script.google.com/macros/s/AKfycbxw8CPDA7w6cghfOHXmIbB4HbjfwnxEDlBF68b6CGbqtuYNAifIItIXX5K64Mdnv9vr7w/exec' },
-  { key: 'receipt', tab: '영수증', title: '영수증',        icon: 'ti-receipt',
+  { key: 'receipt', tab: '영수증', title: '영수증',        icon: 'ti-receipt',  search: false,
     url: 'https://script.google.com/macros/s/AKfycbza0RvmesbHT_BUoOkJ5VPzggKjE9MU2Pa55HNaaq4QqMzb5G94RMhUbeSUI6URUWZS/exec' },
-  { key: 'twoin',   tab: '투인원', title: '투인원 · 동일키', icon: 'ti-key',
+  { key: 'twoin',   tab: '투인원', title: '투인원 · 동일키', icon: 'ti-key',      search: true,
     url: 'https://script.google.com/macros/s/AKfycbwv0dzg01CBpQLl4ECOpXCDdVQZKxqn66-kIxfSj2LayDEoxB0criznkkzFpJbw-i3ieQ/exec' },
-  { key: 'hk',      tab: '현대기아', title: '현대기아 부품 · 호환키',  icon: 'ti-car',
+  { key: 'hk',      tab: '현대기아', title: '현대기아 부품 · 호환키', icon: 'ti-car', search: true,
     url: 'https://script.google.com/macros/s/AKfycbxV7xPZLVBnrJM_W3M08cyIIqVuZUTWWu0qeEF-0qUArkL5cfyKxADoGfxIfwp85oI/exec' },
-  { key: 'pin',     tab: '핀코드', title: '핀코드 (K518)',  icon: 'ti-lock',
+  { key: 'pin',     tab: '핀코드', title: '핀코드 (K518)',  icon: 'ti-lock',     search: true,
     url: 'https://script.google.com/macros/s/AKfycbxo3I0YTVF9dcH_6hozthLNjhNxaeVMgRGH0GvlBk9_Fa3hwKxGKq3T-0hzDerCLuw/exec' },
-  { key: 'vin',     tab: 'VIN',    title: 'VIN',           icon: 'ti-id',
+  { key: 'vin',     tab: 'VIN',    title: 'VIN',           icon: 'ti-id',       search: false,
     url: 'https://script.google.com/macros/s/AKfycbzRwRXlJVeDiFtxH5jikelOf4HCtiKdCm-oJrmuulpj0vLY5bMrMNGtK_b0fzoEziFS/exec' },
 ];
-const FIRST_TAB = 'stock';   // 앱을 열면 처음 뜨는 탭
+const SEARCH_ORDER = ['hk', 'stock', 'twoin', 'pin'];  // 검색 결과에 묶여 나오는 순서
+const FIRST_TAB = 'stock';                              // 처음 설치했을 때 뜨는 탭
+const SHOW_MAX = 5;                                     // 묶음마다 먼저 보여 줄 줄 수
 
 /* ---------- 아래는 고칠 필요 없음 ---------- */
-const main = document.getElementById('main');
-const nav = document.getElementById('nav');
-const nowEl = document.getElementById('now');
-const loading = document.getElementById('loading');
-const nourl = document.getElementById('nourl');
+const $ = id => document.getElementById(id);
+const main = $('main'), nav = $('nav'), nowEl = $('now'), loading = $('loading'), nourl = $('nourl');
+const results = $('results'), qEl = $('q'), clearBtn = $('clear');
 const frames = {};
 let current = null;
 
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function okUrl(u) { return /^https:\/\//.test(u); }
+function app(key) { return APPS.find(x => x.key === key); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
+
+/* ----- 아래 메뉴 (짧게 누르면 탭, 길게 누르면 새 창) ----- */
 APPS.forEach(a => {
   const b = document.createElement('button');
   b.dataset.key = a.key;
   b.innerHTML = '<i class="ti ' + a.icon + '"></i>' + a.tab + '<span class="dot"></span>';
-  b.addEventListener('click', () => show(a.key));
+  let timer = null, longDone = false;
+  const start = () => { longDone = false; timer = setTimeout(() => { longDone = true; openNew(a); }, 600); };
+  const stop = () => clearTimeout(timer);
+  b.addEventListener('touchstart', start, { passive: true });
+  b.addEventListener('touchend', stop);
+  b.addEventListener('touchmove', stop, { passive: true });
+  b.addEventListener('mousedown', start);
+  b.addEventListener('mouseup', stop);
+  b.addEventListener('mouseleave', stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', () => { if (longDone) return; closeResults(); show(a.key); });
   nav.appendChild(b);
 });
 
-function okUrl(u) { return /^https:\/\//.test(u); }
+function openNew(a) {
+  if (!okUrl(a.url)) return;
+  if (navigator.vibrate) navigator.vibrate(30);
+  window.open(a.url, '_blank');
+  toast(a.title + ' 새 창으로 열었어요');
+}
 
-function makeFrame(a) {
+/* ----- 탭 화면 ----- */
+function makeFrame(a, src) {
   const f = document.createElement('iframe');
   f.allow = 'camera; microphone; clipboard-read; clipboard-write; geolocation; fullscreen';
-  f.setAttribute('allowfullscreen', '');
   f.addEventListener('load', () => { if (current === a.key) loading.classList.remove('on'); });
-  f.src = a.url;
-  main.appendChild(f);
+  f.src = src || a.url;
+  main.insertBefore(f, results);
   frames[a.key] = f;
   return f;
 }
 
-function show(key) {
-  const a = APPS.find(x => x.key === key);
+function show(key, src) {
+  const a = app(key);
   if (!a) return;
   current = key;
+  store('k114tab', key);
   nowEl.textContent = a.title;
   nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.key === key));
   Object.values(frames).forEach(f => f.classList.remove('on'));
@@ -125,34 +194,111 @@ function show(key) {
   loading.classList.remove('on');
 
   if (!okUrl(a.url)) {
-    document.getElementById('nourlText').textContent = a.title + ' 앱 주소가 아직 없어요.\nindex.html 위쪽 APPS 목록에 주소를 넣어 주세요.';
+    $('nourlText').textContent = a.title + ' 앱 주소가 아직 없어요.\nindex.html 위쪽 APPS 목록에 주소를 넣어 주세요.';
     nourl.classList.add('on');
     return;
   }
   let f = frames[key];
-  if (!f) { loading.classList.add('on'); f = makeFrame(a); }
+  if (!f) { loading.classList.add('on'); f = makeFrame(a, src); }
+  else if (src) { loading.classList.add('on'); f.src = src; }
   f.classList.add('on');
   nav.querySelector('button[data-key="' + key + '"]').classList.add('loaded');
 }
 
-document.getElementById('reload').addEventListener('click', () => {
-  const f = frames[current];
-  const a = APPS.find(x => x.key === current);
+$('reload').addEventListener('click', () => {
+  if (results.classList.contains('on')) { runSearch(qEl.value); return; }
+  const f = frames[current], a = app(current);
   if (!f || !a) return;
   loading.classList.add('on');
   f.src = a.url;
 });
 
+/* ----- 통합 검색 ----- */
+qEl.addEventListener('input', () => { clearBtn.style.display = qEl.value ? '' : 'none'; });
+clearBtn.addEventListener('click', () => { qEl.value = ''; clearBtn.style.display = 'none'; closeResults(); qEl.focus(); });
+$('sform').addEventListener('submit', e => { e.preventDefault(); runSearch(qEl.value); qEl.blur(); });
+
+function closeResults() { results.classList.remove('on'); }
+
+let jsonpN = 0;
+function jsonp(url, ms) {
+  return new Promise((ok, bad) => {
+    const cb = '__k114cb' + (++jsonpN);
+    const s = document.createElement('script');
+    const t = setTimeout(() => { clean(); bad(new Error('시간 초과')); }, ms || 15000);
+    function clean() { clearTimeout(t); delete window[cb]; s.remove(); }
+    window[cb] = data => { clean(); ok(data); };
+    s.onerror = () => { clean(); bad(new Error('연결 실패')); };
+    s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'callback=' + cb + '&t=' + Date.now();
+    document.body.appendChild(s);
+  });
+}
+
+let searchSeq = 0;
+function runSearch(raw) {
+  const q = String(raw || '').trim();
+  if (!q) { closeResults(); return; }
+  const seq = ++searchSeq;
+  const list = SEARCH_ORDER.map(app).filter(a => a && a.search && okUrl(a.url));
+  results.innerHTML = list.map(a =>
+    '<div class="g"><i class="ti ' + a.icon + '"></i>' + esc(a.title) + '</div>' +
+    '<div id="grp_' + a.key + '"><div class="none"><i class="ti ti-loader-2 spin"></i> 찾는 중…</div></div>'
+  ).join('') + '<div class="hint">줄을 누르면 그 탭으로 넘어가서 상세가 열려요</div>';
+  results.classList.add('on');
+  results.scrollTop = 0;
+
+  list.forEach(a => {
+    const box = () => $('grp_' + a.key);
+    jsonp(a.url + '?api=search&q=' + encodeURIComponent(q))
+      .then(d => { if (seq === searchSeq && box()) drawGroup(a, box(), (d && d.items) || [], q); })
+      .catch(err => {
+        if (seq !== searchSeq || !box()) return;
+        box().innerHTML = '<div class="none">이 앱은 아직 통합 검색 준비 전이에요 (' + esc(err.message) + ')</div>';
+      });
+  });
+}
+
+function drawGroup(a, box, items, q) {
+  if (!items.length) { box.innerHTML = '<div class="none">찾은 결과 없음</div>'; return; }
+  const row = (it, i) =>
+    '<div class="r" data-k="' + a.key + '" data-i="' + i + '"><span class="t">' + esc(it.title) + '</span>' +
+    '<span class="s ' + esc(it.tone || '') + '">' + esc(it.sub || '') + '</span></div>';
+  const first = items.slice(0, SHOW_MAX).map(row).join('');
+  const rest = items.length > SHOW_MAX
+    ? '<div class="more">' + (items.length - SHOW_MAX) + '개 더 보기</div>' : '';
+  box.innerHTML = first + rest;
+  box._items = items;
+  const more = box.querySelector('.more');
+  if (more) more.addEventListener('click', () => { box.innerHTML = items.map(row).join(''); bindRows(box, a, q); });
+  bindRows(box, a, q);
+}
+
+function bindRows(box, a, q) {
+  box.querySelectorAll('.r').forEach(r => r.addEventListener('click', () => {
+    const it = box._items[+r.dataset.i];
+    const key = it.q || q;
+    closeResults();
+    show(a.key, a.url + '?q=' + encodeURIComponent(key));
+  }));
+}
+
+/* ----- 화면 높이 맞추기 (아래 메뉴가 가려지지 않게) ----- */
 function fitHeight() {
   const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  document.getElementById('app').style.height = Math.round(h) + 'px';
+  $('app').style.height = Math.round(h) + 'px';
 }
 fitHeight();
 window.addEventListener('resize', fitHeight);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitHeight);
 window.addEventListener('orientationchange', () => setTimeout(fitHeight, 300));
 
-show(FIRST_TAB);
+/* ----- 시작: 마지막에 보던 탭 하나만 불러오기 ----- */
+const last = store('k114tab');
+show(app(last) ? last : FIRST_TAB);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
 </script>
 </body>
 </html>
