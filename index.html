@@ -123,7 +123,7 @@ const APPS = [
     url: 'https://script.google.com/macros/s/AKfycbwv0dzg01CBpQLl4ECOpXCDdVQZKxqn66-kIxfSj2LayDEoxB0criznkkzFpJbw-i3ieQ/exec' },
   { key: 'hk',      tab: '현대기아', title: '현대기아 부품 · 호환키', icon: 'ti-car', search: true,
     url: 'https://script.google.com/macros/s/AKfycbxV7xPZLVBnrJM_W3M08cyIIqVuZUTWWu0qeEF-0qUArkL5cfyKxADoGfxIfwp85oI/exec' },
-  { key: 'pin',     tab: '핀코드', title: '핀코드 (K518)',  icon: 'ti-lock',     search: true,
+  { key: 'pin',     tab: '핀코드', title: '핀코드 (K518)',  icon: 'ti-lock',     search: true, needPin: true,
     url: 'https://script.google.com/macros/s/AKfycbxo3I0YTVF9dcH_6hozthLNjhNxaeVMgRGH0GvlBk9_Fa3hwKxGKq3T-0hzDerCLuw/exec' },
   { key: 'vin',     tab: 'VIN',    title: 'VIN',           icon: 'ti-id',       search: false,
     url: 'https://script.google.com/macros/s/AKfycbzRwRXlJVeDiFtxH5jikelOf4HCtiKdCm-oJrmuulpj0vLY5bMrMNGtK_b0fzoEziFS/exec' },
@@ -249,12 +249,33 @@ function runSearch(raw) {
 
   list.forEach(a => {
     const box = () => $('grp_' + a.key);
-    jsonp(a.url + '?api=search&q=' + encodeURIComponent(q))
-      .then(d => { if (seq === searchSeq && box()) drawGroup(a, box(), (d && d.items) || [], q); })
+    const pw = a.needPin ? (store('k114pw_' + a.key) || '') : '';
+    jsonp(a.url + '?api=search&q=' + encodeURIComponent(q) + (a.needPin ? '&pin=' + encodeURIComponent(pw) : ''))
+      .then(d => {
+        if (seq !== searchSeq || !box()) return;
+        if (d && d.needPin) { askPin(a, box(), q, !!pw); return; }
+        drawGroup(a, box(), (d && d.items) || [], q);
+      })
       .catch(err => {
         if (seq !== searchSeq || !box()) return;
         box().innerHTML = '<div class="none">이 앱은 아직 통합 검색 준비 전이에요 (' + esc(err.message) + ')</div>';
       });
+  });
+}
+
+/* 비밀번호로 잠긴 앱(핀코드): 처음 한 번만 물어보고 이 휴대폰에 기억 */
+function askPin(a, box, q, wasWrong) {
+  box.innerHTML =
+    '<div class="none">' + (wasWrong ? '공유 비밀번호가 바뀌었어요. 새 비밀번호를 넣어 주세요' : esc(a.tab) + ' 공유 비밀번호 4자리를 한 번만 넣어 주세요') + '</div>' +
+    '<form class="pinf" style="display:flex;gap:8px;margin:6px 0">' +
+    '<input type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="flex:1;height:44px;border-radius:10px;border:1px solid #2a2e35;background:#1f232a;color:#e6e9ed;font-size:20px;letter-spacing:8px;text-align:center">' +
+    '<button style="width:80px;border:0;border-radius:10px;background:#7db8ff;color:#0b0c0e;font-size:15px;font-weight:600">확인</button></form>';
+  const f = box.querySelector('form'), inp = f.querySelector('input');
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(inp.value)) { inp.focus(); return; }
+    store('k114pw_' + a.key, inp.value);
+    runSearch(q);
   });
 }
 
@@ -278,7 +299,9 @@ function bindRows(box, a, q) {
     const it = box._items[+r.dataset.i];
     const key = it.q || q;
     closeResults();
-    show(a.key, a.url + '?q=' + encodeURIComponent(key));
+    let extra = it.tab ? '&tab=' + encodeURIComponent(it.tab) : '';
+    if (it.params) Object.keys(it.params).forEach(k => { extra += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(it.params[k]); });
+    show(a.key, a.url + '?q=' + encodeURIComponent(key) + extra);
   }));
 }
 
