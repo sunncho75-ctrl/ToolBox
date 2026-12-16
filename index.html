@@ -27,7 +27,7 @@
   .now { color: #9aa3ad; font-size: 14px; }
   .icobtn { margin-left: auto; background: none; border: none; color: #9aa3ad;
     font-size: 22px; padding: 2px 6px; cursor: pointer; }
-  .icobtn:active { color: #7db8ff; }
+  .icobtn:active { color: #F5B83D; }
   .sbox { display: flex; align-items: center; gap: 8px; background: #1f232a; border-radius: 10px;
     padding: 0 6px 0 12px; height: 42px; }
   .sbox i.ti-search { color: #9aa3ad; font-size: 18px; }
@@ -35,7 +35,7 @@
     font-size: 16px; font-family: inherit; }
   .sbox input::placeholder { color: #6c737c; }
   .sbox button { background: none; border: none; color: #6c737c; font-size: 20px; padding: 6px; cursor: pointer; }
-  .sbox .go { color: #7db8ff; }
+  .sbox .go { color: #F5B83D; }
 
   main { flex: 1; min-height: 0; position: relative; background: #121418; }
   main iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
@@ -54,7 +54,7 @@
   #results { position: absolute; inset: 0; z-index: 5; background: #121418; overflow-y: auto;
     -webkit-overflow-scrolling: touch; padding: 4px 14px 24px; display: none; }
   #results.on { display: block; }
-  .g { margin: 14px 0 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #7db8ff; }
+  .g { margin: 14px 0 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #F5B83D; }
   .g .cnt { color: #6c737c; }
   .r { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px;
     margin: 5px 0; background: #1a1d22; border-radius: 10px; font-size: 15px; color: #e6e9ed; cursor: pointer; }
@@ -64,7 +64,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .r .s.ok { color: #4caf7d; } .r .s.no { color: #e07a5f; } .r .s.warn { color: #e0b45f; }
   .none { color: #6c737c; font-size: 13px; padding: 6px 2px; }
-  .more { color: #7db8ff; font-size: 13px; padding: 6px 2px; cursor: pointer; }
+  .more { color: #F5B83D; font-size: 13px; padding: 6px 2px; cursor: pointer; }
   .hint { margin-top: 18px; text-align: center; color: #6c737c; font-size: 12px; }
 
   /* 아래 메뉴 */
@@ -75,7 +75,7 @@
     font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; font-family: inherit;
     -webkit-touch-callout: none; }
   nav button i { font-size: 21px; }
-  nav button.on { color: #7db8ff; }
+  nav button.on { color: #F5B83D; }
   nav button .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
   nav button.loaded .dot { background: #4caf7d; }
 
@@ -269,7 +269,7 @@ function askPin(a, box, q, wasWrong) {
     '<div class="none">' + (wasWrong ? '공유 비밀번호가 바뀌었어요. 새 비밀번호를 넣어 주세요' : esc(a.tab) + ' 공유 비밀번호 4자리를 한 번만 넣어 주세요') + '</div>' +
     '<form class="pinf" style="display:flex;gap:8px;margin:6px 0">' +
     '<input type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="flex:1;height:44px;border-radius:10px;border:1px solid #2a2e35;background:#1f232a;color:#e6e9ed;font-size:20px;letter-spacing:8px;text-align:center">' +
-    '<button style="width:80px;border:0;border-radius:10px;background:#7db8ff;color:#0b0c0e;font-size:15px;font-weight:600">확인</button></form>';
+    '<button style="width:80px;border:0;border-radius:10px;background:#F5B83D;color:#1a1406;font-size:15px;font-weight:600">확인</button></form>';
   const f = box.querySelector('form'), inp = f.querySelector('input');
   f.addEventListener('submit', e => {
     e.preventDefault();
